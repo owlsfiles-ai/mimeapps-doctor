@@ -1,5 +1,13 @@
 # mimeapps-doctor
 
+<!-- downloads:start -->
+## ⬇️ التحميل | Download
+
+- [mimeapps-doctor-0.1.0.tar.gz](https://github.com/owlsfiles-ai/mimeapps-doctor/releases/download/v0.1.0/mimeapps-doctor-0.1.0.tar.gz)
+- [صفحة الإصدارات | All releases](https://github.com/owlsfiles-ai/mimeapps-doctor/releases)
+<!-- downloads:end -->
+
+
 **Version 0.1.0 (alpha).** Read-only audit explaining why files and URLs
 open in the wrong app — or not at all — on Linux.
 
