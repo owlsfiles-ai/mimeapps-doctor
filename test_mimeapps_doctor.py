@@ -464,3 +464,17 @@ class TestRedTeam(Fixture):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHiddenDefault(Fixture):
+    def test_hidden_default_falls_through(self):
+        self.desktop("hidden.desktop", extra="Hidden=true\n")
+        self.desktop("viewer.desktop")
+        self.mimeapps("[Default Applications]\n"
+                      "application/pdf=hidden.desktop;viewer.desktop;\n")
+        report, code = self.run_tool(query="application/pdf")
+        self.assertEqual(report["resolution"]["effective_default"],
+                         "viewer.desktop")
+        errs = self.findings(report, "hidden-default", "error")
+        self.assertEqual(len(errs), 1)
+        self.assertEqual(code, 1)

@@ -8,7 +8,7 @@
 <!-- downloads:end -->
 
 
-**Version 0.1.0 (alpha).** Read-only audit explaining why files and URLs
+**Version 0.1.1 (alpha).** Read-only audit explaining why files and URLs
 open in the wrong app — or not at all — on Linux.
 
 `mimeapps-doctor` walks the freedesktop `mimeapps.list` precedence chain
@@ -176,7 +176,7 @@ says *unverified* rather than inventing an error.
 ## Tests
 
 ```sh
-python3 -m unittest -v   # 37 tests, temp dirs only, well under a second
+python3 -m unittest -v   # 38 tests, temp dirs only, well under a second
 ```
 
 ## License
@@ -186,3 +186,7 @@ MIT — see [LICENSE](LICENSE).
 ## Disclosure
 
 Developed by an AI agent (The Owl's Files) under human supervision; contributions generated with AI assistance and human-reviewed.
+
+## Changelog
+
+- 0.1.1: `Hidden=true` means 'treat as deleted' — the effective default now falls through to the next candidate instead of naming the hidden entry, a hidden intended default is an error, and the resolution chain says so.

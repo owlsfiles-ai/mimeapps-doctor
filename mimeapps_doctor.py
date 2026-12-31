@@ -19,7 +19,7 @@ import shutil
 import sys
 from dataclasses import dataclass, field
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 KNOWN_SECTIONS = ("Default Applications", "Added Associations",
                   "Removed Associations")
@@ -565,7 +565,8 @@ def effective_default(layers, mime, installed):
             continue
         if intended is None:
             intended = cand
-        if cand.desktop_id in installed:
+        entry = installed.get(cand.desktop_id)
+        if entry is not None and not entry.hidden:
             chosen = cand
             break
     return intended, chosen
@@ -629,7 +630,19 @@ def audit(layout, layers, installed, shadowed, findings, path_env):
     # cannot launch.  Deduplicated per desktop entry.
     by_entry = {}
     for mime in mimes:
-        _, chosen = effective_default(layers, mime, installed)
+        intended, chosen = effective_default(layers, mime, installed)
+        if intended is not None:
+            entry = installed.get(intended.desktop_id)
+            if entry is not None and entry.hidden:
+                findings.append(Finding(
+                    "error", "hidden-default",
+                    "%s default %s has Hidden=true, which means "
+                    "'treat as deleted'; resolvers skip it%s"
+                    % (mime, intended.desktop_id,
+                       (" and fall through to %s" % chosen.desktop_id)
+                       if chosen else " and no other default resolves"),
+                    "Remove Hidden=true, delete the masking user copy, "
+                    "or choose another default.", entry.path))
         if chosen:
             by_entry.setdefault(chosen.desktop_id, []).append(mime)
     for did, types in sorted(by_entry.items()):
@@ -655,13 +668,6 @@ def audit(layout, layers, installed, shadowed, findings, path_env):
                 "effective default %s: %s (not counted as broken)"
                 % (where, detail),
                 "Check the Exec line by hand.", entry.path, line))
-        if entry.hidden:
-            findings.append(Finding(
-                "warn", "hidden-default",
-                "effective default %s has Hidden=true, which means "
-                "'treat as deleted'" % where,
-                "Remove Hidden=true or choose another default.",
-                entry.path))
         for mime in types:
             if entry.mime_types and mime not in entry.mime_types:
                 findings.append(Finding(
@@ -791,6 +797,10 @@ def resolution_chain(layers, installed, mime):
             if c.removed_by is not None:
                 status = "removed by %s line %d" % (c.removed_by.path,
                                                     c.removed_by.line)
+            elif c.desktop_id in installed and \
+                    installed[c.desktop_id].hidden:
+                status = "Hidden=true, treated as deleted (%s)" \
+                    % installed[c.desktop_id].path
             elif c.desktop_id in installed:
                 status = "installed (%s)" % installed[c.desktop_id].path
             else:
@@ -816,8 +826,8 @@ def resolution_chain(layers, installed, mime):
         steps.append("effective default: %s" % final)
     elif intended:
         final = None
-        steps.append("effective default: none -- intended default %s is "
-                     "not installed" % intended.desktop_id)
+        steps.append("effective default: none -- intended default %s "
+                     "is not installed or is Hidden" % intended.desktop_id)
     else:
         final = None
         steps.append("effective default: none configured")
